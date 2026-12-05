@@ -1,1 +1,81 @@
+name: Create Test Images
+
+on: [workflow_dispatch]
+
+permissions:
+  contents: write
+
+jobs:
+  create-images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Pillow
+        run: python3 -m pip install Pillow
+
+      - name: Generate Images
+        run: |
+          python3 - <<'PY'
+          from PIL import Image, ImageDraw, ImageFont
+
+          posts = [
+              ("002", "2026.12.06", "#17365E"),
+              ("003", "2026.12.07", "#14564D"),
+              ("004", "2026.12.08", "#49356D")
+          ]
+
+          for number, date, color in posts:
+              img = Image.new("RGB", (1080, 1350), color)
+              d = ImageDraw.Draw(img)
+
+              def center(y, text, size):
+                  f = ImageFont.truetype("DejaVuSans-Bold.ttf", size)
+                  d.text((540, y), text, font=f, fill="white", anchor="mm")
+
+              d.rounded_rectangle(
+                  (65, 65, 1015, 1285),
+                  radius=45,
+                  outline="white",
+                  width=3
+              )
+
+              center(190, "HANSEONG / SNS ZERO", 40)
+
+              d.ellipse(
+                  (425, 320, 655, 550),
+                  outline="white",
+                  width=10
+              )
+
+              d.line(
+                  (540, 355, 540, 435, 600, 470),
+                  fill="white",
+                  width=10
+              )
+
+              center(690, "SCHEDULED", 75)
+              center(810, "TEST " + number, 100)
+              center(1000, date + " / 08:10 KST", 42)
+              center(1190, "AUTOMATION TECHNICAL TEST", 28)
+
+              filename = f"instagram-test-{number}.jpg"
+              img.save(filename, "JPEG", quality=92)
+
+              print("SUCCESS:", filename)
+          PY
+
+      - name: Save Images
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add instagram-test-002.jpg instagram-test-003.jpg instagram-test-004.jpg
+          if git diff --cached --quiet; then
+            echo "Images already exist"
+          else
+            git commit -m "Create scheduled test images"
+            git push
+          fi
 
